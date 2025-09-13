@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Undangan Pernikahan - Rina & Budi</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+<style>
+.fade-in{animation:fadeIn .5s both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.glass{background:rgba(255,255,255,.6);backdrop-filter:blur(6px)}
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-rose-50 via-white to-amber-50 text-slate-800">
+<main class="max-w-4xl mx-auto p-6 grid gap-6">
+
+<!-- Header -->
+<header class="text-center">
+  <h1 class="text-3xl font-extrabold">Rina & Budi</h1>
+  <p class="text-sm text-slate-600 mt-1">Sabtu, 1 Januari 2026 • Jl. Merpati No.10, Jakarta</p>
+</header>
+
+<!-- Hero Image -->
+<section class="rounded-xl overflow-hidden shadow-lg">
+  <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=800&auto=format&fit=crop" 
+       alt="Rina & Budi" class="w-full object-cover h-64 md:h-96">
+</section>
+
+<!-- Countdown -->
+<section class="p-4 rounded-lg bg-white shadow-sm glass fade-in text-center">
+  <h2 class="font-semibold text-lg">Hitung Mundur Menuju Acara</h2>
+  <div id="countdown" class="mt-3 text-2xl font-mono">-- hari --:--:--</div>
+</section>
+
+<!-- Lokasi -->
+<section class="p-4 rounded-lg bg-white shadow-sm glass fade-in">
+  <h2 class="font-semibold text-lg">Lokasi</h2>
+  <p class="mt-1 text-sm text-slate-600">Klik peta untuk buka Google Maps</p>
+  <a href="https://www.google.com/maps/place/Jl.+Merpati+No.10,+Jakarta" target="_blank" class="block mt-2">
+    <img src="https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?q=80&w=1200&auto=format&fit=crop"
+         alt="Peta lokasi" class="w-full h-48 object-cover rounded-md">
+  </a>
+</section>
+
+<!-- Buku Tamu -->
+<section class="p-4 rounded-lg bg-white shadow-sm glass fade-in">
+  <h2 class="font-semibold text-lg">Buku Tamu</h2>
+  <p class="text-sm text-slate-500 mt-1">Tulis nama dan komentar untuk pengantin:</p>
+  <form id="guest-form" class="mt-3 grid gap-3 md:grid-cols-2">
+    <input name="name" placeholder="Nama lengkap" required class="p-3 rounded-md border" />
+    <textarea name="message" placeholder="Komentar (opsional)" class="p-3 rounded-md border md:col-span-2"></textarea>
+    <div class="md:col-span-2 flex gap-3">
+      <button type="submit" class="px-4 py-2 bg-rose-500 text-white rounded-md">Kirim</button>
+      <button type="button" id="clear" class="px-4 py-2 border rounded-md">Bersihkan</button>
+    </div>
+  </form>
+  <div id="form-result" class="mt-3 text-sm text-slate-600"></div>
+</section>
+
+<footer class="text-center text-sm text-slate-500 p-4">&copy; <span id="year"></span> Undangan Digital</footer>
+
+<script>
+  const CONFIG = {
+  eventDateISO: '2026-01-01T10:00:00',
+  appsScriptEndpoint: 'https://script.google.com/macros/s/AKfycbznS42yN-LYlLPkSsNRlllw-x-VrQdYb0-0nV1QohgOWjlP_1Ha-T-Rw_1fqsGMXvnGxQ/exec',
+  enableGoogleSheet: true
+};
+
+
+  // Countdown
+  const eventDate = new Date(CONFIG.eventDateISO);
+  function updateCountdown(){
+    const now = new Date();
+    const diff = eventDate - now;
+    if(diff<=0){ document.getElementById('countdown').textContent='Acara sedang/ sudah berlangsung'; return; }
+    const days=Math.floor(diff/ (1000*60*60*24));
+    const hrs=Math.floor((diff/ (1000*60*60)) % 24);
+    const mins=Math.floor((diff/ (1000*60)) % 60);
+    const secs=Math.floor((diff/1000) % 60);
+    document.getElementById('countdown').textContent = `${days} hari ${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  }
+  setInterval(updateCountdown,1000); updateCountdown();
+
+  // Buku tamu
+  const form=document.getElementById('guest-form');
+  const result=document.getElementById('form-result');
+  form.addEventListener('submit', async e=>{
+    e.preventDefault();
+    const fd=new FormData(form);
+    const payload={name:fd.get('name'), message:fd.get('message'), ts:new Date().toISOString()};
+    if(CONFIG.enableGoogleSheet && CONFIG.appsScriptEndpoint){
+      try{
+        const res=await fetch(CONFIG.appsScriptEndpoint,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(payload)
+        });
+        const data=await res.json();
+        if(data.result==='success'){
+          result.textContent=`Terima kasih, ${payload.name}. Komentar Anda telah tersimpan.`;
+        } else { throw new Error('Response tidak sukses'); }
+      } catch(err){
+        result.textContent=`Terima kasih, ${payload.name}. Terjadi error saat menyimpan ke Google Sheets.`;
+      }
+    }
+    form.reset();
+  });
+
+  document.getElementById('clear').addEventListener('click', ()=>form.reset());
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
